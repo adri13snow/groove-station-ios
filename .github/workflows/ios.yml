@@ -1,0 +1,45 @@
+# Builds the iOS app on a GitHub macOS machine (no Mac needed on your side).
+# Run it from the "Actions" tab ("Run workflow"). It makes an UNSIGNED .app
+# for the iOS simulator check and a device build; see IOS.md for signing.
+name: iOS build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+env:
+  QT_VERSION: "6.8.3"
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Qt (desktop host tools + iOS)
+        run: |
+          python3 -m pip install aqtinstall
+          python3 -m aqt install-qt mac desktop $QT_VERSION clang_64 --outputdir "$HOME/Qt"
+          python3 -m aqt install-qt mac ios $QT_VERSION --outputdir "$HOME/Qt"
+
+      - name: Configure
+        run: |
+          "$HOME/Qt/$QT_VERSION/ios/bin/qt-cmake" -G Xcode -S . -B build-ios \
+            -DQT_HOST_PATH="$HOME/Qt/$QT_VERSION/macos" \
+            -DAPP_IOS_BUNDLE_ID="${{ vars.IOS_BUNDLE_ID || 'com.example.groovestation' }}"
+
+      - name: Build for device (unsigned)
+        run: |
+          cmake --build build-ios --config Release -- \
+            -sdk iphoneos CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+
+      - name: Package
+        run: |
+          cd build-ios/Release-iphoneos
+          mkdir Payload && cp -R *.app Payload/
+          zip -qr ../../GrooveStation-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GrooveStation-unsigned-ipa
+          path: GrooveStation-unsigned.ipa
