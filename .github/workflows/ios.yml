@@ -18,9 +18,10 @@ jobs:
 
       - name: Qt (desktop host tools + iOS)
         run: |
-          python3 -m pip install aqtinstall
-          python3 -m aqt install-qt mac desktop $QT_VERSION clang_64 --outputdir "$HOME/Qt"
-          python3 -m aqt install-qt mac ios $QT_VERSION --outputdir "$HOME/Qt"
+          python3 -m venv "$HOME/aqtenv"
+          "$HOME/aqtenv/bin/pip" install aqtinstall
+          "$HOME/aqtenv/bin/aqt" install-qt mac desktop $QT_VERSION clang_64 --outputdir "$HOME/Qt"
+          "$HOME/aqtenv/bin/aqt" install-qt mac ios $QT_VERSION --outputdir "$HOME/Qt"
 
       - name: Configure
         run: |
